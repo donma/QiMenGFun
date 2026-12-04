@@ -49,19 +49,31 @@
 .dial-rot { transform: rotate(calc(var(--rot, 0deg) * -1)); transform-origin: 250px 250px; }
 .upright { transform: rotate(var(--rot, 0deg)); }
 .dial-sector { cursor: pointer; transition: fill .4s ease; }
-.dial-sector:hover { fill: rgba(114,213,255,.2); }
-.dial text { font-family: var(--font-serif); paint-order: stroke; stroke: rgba(2,12,44,.92); stroke-width: 3.4px; stroke-linejoin: round; user-select: none; }
-.dial .halo-layer text { fill: #7FC8FF; stroke: #7FC8FF; stroke-width: 8px; opacity: .2; }
-.dial .t-dir-main { font-size: 20px; letter-spacing: .06em; }
-.dial .t-dir-sub { font-size: 13px; }
-.dial .t-name { font-size: 17px; }
-.dial .t-door { font-size: 22px; }
-.dial .t-star { font-size: 17px; }
-.dial .t-star-sub { font-size: 13px; }
-.dial .t-deity { font-size: 13px; }
-.dial .t-heaven { font-size: 19px; }
-.dial .t-earth { font-size: 16px; }
-.dial .t-warn { font-size: 13px; stroke-width: 3px; }
+.dial-sector:hover { fill: rgba(114,213,255,.16); }
+/* 文字：白熱字芯 + 深色極細描邊（描邊只為壓住亮背景，不能變成粗黑輪廓） */
+.dial text {
+  font-family: var(--font-serif);
+  paint-order: stroke;
+  stroke: rgba(2,12,44,.78);
+  stroke-width: 2.2px;
+  stroke-linejoin: round;
+  line-height: 1;
+  user-select: none;
+}
+/* 外圈光暈層：同色寬描邊疊一次，讓字看起來是「發光」而不是「被描黑」 */
+.dial .halo-layer text { fill: #9BDCFF; stroke: #9BDCFF; stroke-width: 6px; opacity: .3; }
+.dial .t-dir-main { font-size: 15px; letter-spacing: .03em; }
+.dial .t-dir-sub { font-size: 10.5px; }
+.dial .t-name { font-size: 12px; }
+.dial .t-door { font-size: 21px; }
+.dial .t-star { font-size: 13.5px; }
+.dial .t-star-sub { font-size: 11px; }
+.dial .t-deity { font-size: 10.5px; }
+.dial .t-heaven { font-size: 15px; }
+.dial .t-earth { font-size: 15px; }
+.dial .t-stems { font-size: 14px; }
+.dial .t-slash { font-size: 11.5px; }
+.dial .t-warn { font-size: 12px; stroke-width: 2.4px; }
 .taiji { cursor: pointer; }
 .taiji-spin { transform-origin: 250px 250px; animation: spin 80s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -152,19 +164,29 @@
 .nav-pill.on { color: var(--good); border-color: var(--good); }
 .expand-btn { display: none; }
 
-/* 手機（窄）：盤面文字加大、隱藏八神，細節進詳情 */
+/* 手機（窄）：字級以「實際螢幕像素」為準；宮名與八神交由點宮詳情顯示，盤面只留最必要的資料 */
 @media (max-width: 600px) {
   .dial .t-deity { display: none; }
   .dial .t-dir-sub { display: none; }
-  .dial .t-dir-main { font-size: 24px; }
-  .dial .t-name { font-size: 19px; }
+  .dial .t-name { display: none; }
+  .dial .t-dir-main { font-size: 18px; }
+  .dial .t-door { font-size: 27px; }
+  .dial .t-star { font-size: 17px; }
+  .dial .t-star-sub { font-size: 14px; }
+  .dial .t-stems { font-size: 17px; }
+  .dial .t-heaven { font-size: 17px; }
+  .dial .t-earth { font-size: 17px; }
+  .dial .t-slash { font-size: 13.5px; }
+  .dial text { stroke-width: 2.4px; }
+  .dial .halo-layer text { stroke-width: 5.6px; }
+}
+/* 最窄機型（<=380）：略降一階，避免擠壓 */
+@media (max-width: 380px) {
+  .dial .t-dir-main { font-size: 17px; }
   .dial .t-door { font-size: 25px; }
-  .dial .t-star { font-size: 19px; }
-  .dial .t-star-sub { font-size: 15px; }
-  .dial .t-heaven { font-size: 21px; }
-  .dial .t-earth { font-size: 18px; }
-  .dial text { stroke-width: 3.6px; }
-  .dial .halo-layer text { stroke-width: 8px; }
+  .dial .t-star { font-size: 16px; }
+  .dial .t-stems { font-size: 16px; }
+  .dial .t-heaven, .dial .t-earth { font-size: 16px; }
 }
 @media (max-width: 360px) { .top-date b { font-size: 14px; } .brand-title { font-size: 17px; } }
 

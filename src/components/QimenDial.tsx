@@ -15,11 +15,19 @@ export interface QimenDialProps {
 }
 
 const C = 250;
-/** 同心環半徑（viewBox 500）。每一環只放一類資料，避免疊字。 */
+/**
+ * 同心環半徑（viewBox 500）。每一環只放一類資料，環帶之間的間距要大於字高，
+ * 否則轉到斜角時相鄰兩環的字會黏在一起。
+ */
+/**
+ * 同心環半徑（viewBox 500）。每一環只放一類資料。
+ * 環帶由外向內：方位、八門、九星＋八神、天地干、太極。
+ * 相鄰環帶間隔 ≥ 30 單位，轉到斜角時文字不會互相壓到。
+ */
 const R = {
-  rim: 248, rim2: 244, tickIn: 236, dirOut: 238, dirIn: 206,
-  ring1In: 160, ring2In: 116, ring3In: 74, taiji: 56,
-  dirText: 223, ring1: 181, ring2: 138, ring3: 95,
+  rim: 246, dirOut: 236, dirIn: 210,
+  ring1In: 145, ring2In: 96, ring3In: 72, taiji: 62,
+  dirText: 222, ring1: 178, ring2: 120, ring3: 84,
 };
 
 function pos(deg: number, r: number): [number, number] {
@@ -54,7 +62,7 @@ interface StackProps { deg: number; r: number; shift?: number; children: React.R
 /**
  * 以螢幕垂直方向堆疊多行文字；.upright 依 CSS 變數 --rot 反向旋轉，文字永遠正立。
  * shift：沿切線方向錯開（斜角格各環交錯排列，避免相鄰兩環的字左右相碰）。
- * 底下的柔和暗底襯讓字不被發亮的線條干擾。
+ * 不畫暗底圓盤（那會在實景上留下明顯的深色圓塊），改用細描邊＋外圈光暈維持可讀。
  */
 function Stack({ deg, r, shift = 0, children }: StackProps) {
   const rad = (deg * Math.PI) / 180;
@@ -63,7 +71,6 @@ function Stack({ deg, r, shift = 0, children }: StackProps) {
   const y = py + shift * Math.sin(rad);
   return (
     <g transform={`translate(${x} ${y})`} pointerEvents="none">
-      <circle r="27" fill="url(#plate)" />
       <g className="upright halo-layer" textAnchor="middle" dominantBaseline="central" aria-hidden="true">{children}</g>
       <g className="upright" textAnchor="middle" dominantBaseline="central">{children}</g>
     </g>
@@ -83,31 +90,37 @@ export const QimenDial = memo(function QimenDial({
   return (
     <svg className={`dial ${reducedMotion ? 'still' : ''}`} viewBox="0 0 500 500" role="img" aria-label="奇門方位盤">
       <defs>
+        {/* 盤底是玻璃，不是不透明盤：實景要透出來，霓虹才浮得起來 */}
         <radialGradient id="dial-bg" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#1556b8" stopOpacity=".74" />
-          <stop offset="55%" stopColor="#0a2f7a" stopOpacity=".76" />
-          <stop offset="100%" stopColor="#04174a" stopOpacity=".84" />
+          <stop offset="0%" stopColor="#0e3a80" stopOpacity=".6" />
+          <stop offset="58%" stopColor="#082354" stopOpacity=".6" />
+          <stop offset="92%" stopColor="#05183d" stopOpacity=".5" />
+          <stop offset="100%" stopColor="#04102a" stopOpacity=".18" />
         </radialGradient>
-        <radialGradient id="plate" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#020c2c" stopOpacity=".42" />
-          <stop offset="70%" stopColor="#020c2c" stopOpacity=".18" />
-          <stop offset="100%" stopColor="#020c2c" stopOpacity="0" />
+        {/* 盤外緣的柔光罩：靠近邊界淡出，不切出硬邊 */}
+        <radialGradient id="dial-haze" gradientUnits="userSpaceOnUse" cx="250" cy="250" r="294">
+          <stop offset="70%" stopColor="#031228" stopOpacity=".42" />
+          <stop offset="100%" stopColor="#031228" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="core-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#d6f1ff" stopOpacity=".7" />
+          <stop offset="0%" stopColor="#d6f1ff" stopOpacity=".5" />
           <stop offset="100%" stopColor="#d6f1ff" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="good-fill" cx="50%" cy="50%" r="60%">
-          <stop offset="0%" stopColor="#36EBC0" stopOpacity=".34" />
-          <stop offset="100%" stopColor="#36EBC0" stopOpacity=".14" />
+        {/* 扇區由內往外漸亮，邊緣再疊一道光暈（照 BaziGFunAR 的三層法） */}
+        <radialGradient id="good-fill" gradientUnits="userSpaceOnUse" cx="250" cy="250" r="238">
+          <stop offset="28%" stopColor="#36EBC0" stopOpacity=".05" />
+          <stop offset="76%" stopColor="#36EBC0" stopOpacity=".13" />
+          <stop offset="100%" stopColor="#36EBC0" stopOpacity=".30" />
         </radialGradient>
-        <radialGradient id="mix-fill" cx="50%" cy="50%" r="60%">
-          <stop offset="0%" stopColor="#F2C879" stopOpacity=".22" />
-          <stop offset="100%" stopColor="#F2C879" stopOpacity=".08" />
+        <radialGradient id="mix-fill" gradientUnits="userSpaceOnUse" cx="250" cy="250" r="238">
+          <stop offset="28%" stopColor="#F2C879" stopOpacity=".04" />
+          <stop offset="76%" stopColor="#F2C879" stopOpacity=".10" />
+          <stop offset="100%" stopColor="#F2C879" stopOpacity=".24" />
         </radialGradient>
-        <radialGradient id="bad-fill" cx="50%" cy="50%" r="60%">
-          <stop offset="0%" stopColor="#DD6675" stopOpacity=".26" />
-          <stop offset="100%" stopColor="#DD6675" stopOpacity=".1" />
+        <radialGradient id="bad-fill" gradientUnits="userSpaceOnUse" cx="250" cy="250" r="238">
+          <stop offset="28%" stopColor="#DD6675" stopOpacity=".04" />
+          <stop offset="76%" stopColor="#DD6675" stopOpacity=".11" />
+          <stop offset="100%" stopColor="#DD6675" stopOpacity=".26" />
         </radialGradient>
         <filter id="glow" x="-8%" y="-8%" width="116%" height="116%">
           <feGaussianBlur stdDeviation="2.4" result="b" />
@@ -115,32 +128,40 @@ export const QimenDial = memo(function QimenDial({
         </filter>
       </defs>
 
-      {/* 底盤與星空 */}
+      {/* 盤面後方的深藍柔光：只暗化盤面所在區域，讓霓虹浮起來，盤外實景仍清楚 */}
+      <circle cx={C} cy={C} r={R.rim + 46} fill="url(#dial-haze)" />{/* 裝飾層，先畫在最底 */}
+      {/* 藍色玻璃底（半透，實景仍可見）與星點 */}
       <circle cx={C} cy={C} r={R.rim} fill="url(#dial-bg)" />
-      {STARFIELD.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#EAF7FF" opacity={s.o} />)}
+      {STARFIELD.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#EAF7FF" opacity={s.o * 0.75} />)}
 
-      {/* 靜態發光同心環（不隨羅盤轉動，濾鏡只繪製一次） */}
-      <g filter="url(#glow)" fill="none" stroke={LINE}>
-        <circle cx={C} cy={C} r={R.rim} strokeWidth="1.3" />
-        <circle cx={C} cy={C} r={R.dirOut} strokeWidth="1" opacity=".85" />
-        <circle cx={C} cy={C} r={R.dirIn} strokeWidth="1.2" />
-        <circle cx={C} cy={C} r={R.ring1In} strokeWidth="1.2" />
-        <circle cx={C} cy={C} r={R.ring2In} strokeWidth="1.2" />
-        <circle cx={C} cy={C} r={R.ring3In} strokeWidth="1.5" />
-        <circle cx={C} cy={C} r={R.ring3In - 6} strokeWidth="0.7" opacity=".75" />
+      {/* 同心環：寬而淡的底光 + 細白芯，兩層疊出「細線但會發光」；外框的底光再淡一階 */}
+      <g fill="none" stroke="#7FC8FF" filter="url(#glow)" opacity=".2">
+        <circle cx={C} cy={C} r={R.dirIn} strokeWidth="3" />
+        <circle cx={C} cy={C} r={R.ring1In} strokeWidth="3" />
+        <circle cx={C} cy={C} r={R.ring2In} strokeWidth="3" />
+        <circle cx={C} cy={C} r={R.ring3In} strokeWidth="3" />
+      </g>
+      <circle cx={C} cy={C} r={R.rim} fill="none" stroke="#7FC8FF" strokeWidth="3" opacity=".16" />
+      <g fill="none" stroke={LINE}>
+        <circle cx={C} cy={C} r={R.rim} strokeWidth="1.15" opacity=".92" />
+        <circle cx={C} cy={C} r={R.dirOut} strokeWidth="0.6" opacity=".4" />
+        <circle cx={C} cy={C} r={R.dirIn} strokeWidth="0.9" opacity=".72" />
+        <circle cx={C} cy={C} r={R.ring1In} strokeWidth="0.8" opacity=".62" />
+        <circle cx={C} cy={C} r={R.ring2In} strokeWidth="0.8" opacity=".62" />
+        <circle cx={C} cy={C} r={R.ring3In} strokeWidth="1" opacity=".78" />
       </g>
 
       <g className="dial-rot">
-        {/* 扇區（可點） */}
+        {/* 扇區（可點）；選取與正對只用細亮邊標示，不再加粗 */}
         {DIRECTIONS.map((d) => {
           const fav = favors.get(d.palaceId) ?? 'unknown';
           const isSel = selected === d.palaceId;
           const isFacing = facing === d.deg;
           return (
             <path key={`sec-${d.deg}`} d={sector(R.ring3In, R.dirOut, d.deg - 22.5, d.deg + 22.5)}
-              fill={fav === 'favorable' ? 'url(#good-fill)' : fav === 'mixed' ? 'url(#mix-fill)' : fav === 'caution' ? 'url(#bad-fill)' : isSel ? 'rgba(160,220,255,.2)' : 'transparent'}
+              fill={fav === 'favorable' ? 'url(#good-fill)' : fav === 'mixed' ? 'url(#mix-fill)' : fav === 'caution' ? 'url(#bad-fill)' : isSel ? 'rgba(160,220,255,.1)' : 'transparent'}
               stroke={isSel ? '#8CFFE6' : isFacing ? '#FFFFFF' : 'none'}
-              strokeWidth={isSel ? 2.8 : 2.2}
+              strokeWidth={isSel ? 1.4 : isFacing ? 1.2 : 0}
               className="dial-sector" role="button" tabIndex={0}
               aria-label={`${d.short} ${palaceById.get(d.palaceId)?.door ?? ''}`}
               onClick={() => onSelect(d.palaceId)}
@@ -148,28 +169,28 @@ export const QimenDial = memo(function QimenDial({
           );
         })}
 
-        {/* 八方分隔線：一路延伸到最外圈，兩層疊出發光感 */}
+        {/* 八方分隔線：淡底光一路延伸到最外圈，白芯只有 0.7 -->
         {DIRECTIONS.map((d) => {
           const [x1, y1] = pos(d.deg + 22.5, R.ring3In);
           const [x2, y2] = pos(d.deg + 22.5, R.rim);
           return (
             <g key={`div-${d.deg}`} pointerEvents="none">
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#7FC8FF" strokeWidth="4" opacity=".2" />
-              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINE} strokeWidth="1.1" opacity=".95" />
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#7FC8FF" strokeWidth="3" opacity=".16" />
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINE} strokeWidth="0.7" opacity=".72" />
             </g>
           );
         })}
 
-        {/* 外刻度：每 5° 一格，15° 與 45° 加長 */}
+        {/* 外刻度：每 5° 一格，15° 與 45° 加長；只留白芯，不再疊暈 */}
         {Array.from({ length: 72 }, (_, i) => {
           const deg = i * 5;
           const len = deg % 45 === 0 ? 7 : deg % 15 === 0 ? 4.5 : 2.5;
           const [x1, y1] = pos(deg, R.rim);
           const [x2, y2] = pos(deg, R.rim - len);
-          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINE} strokeWidth={deg % 45 === 0 ? 1.2 : 0.6} opacity={deg % 45 === 0 ? 0.95 : 0.6} pointerEvents="none" />;
+          return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={LINE} strokeWidth={deg % 45 === 0 ? 1 : 0.5} opacity={deg % 45 === 0 ? 0.9 : 0.5} pointerEvents="none" />;
         })}
 
-        {/* 方位字環 */}
+        {/* 方位環（只放方位；宮名在詳情卡顯示，不在盤面重複佔一圈） */}
         {DIRECTIONS.map((d) => {
           const cardinal = d.deg % 90 === 0;
           const label = cardinal ? { 0: '北', 90: '東', 180: '南', 270: '西' }[d.deg as 0 | 90 | 180 | 270] : { 45: '東北', 135: '東南', 225: '西南', 315: '西北' }[d.deg as 45 | 135 | 225 | 315];
@@ -180,70 +201,59 @@ export const QimenDial = memo(function QimenDial({
           );
         })}
 
-        {/* 宮名＋八門 */}
+        {/* 八門（主角）＋天地干（小字附在下方）：同一區塊上下排列，斜角與東西向都不會相撞 */}
         {DIRECTIONS.map((d) => {
           const p = palaceById.get(d.palaceId);
           const fav = favors.get(d.palaceId) ?? 'unknown';
+          const heaven = p?.heavenStems.join('') || '—';
+          const earth = p?.earthStems.join('') ?? '';
           return (
-            <Stack key={`r1-${d.deg}`} deg={d.deg} r={R.ring1} shift={d.deg % 90 === 0 ? 0 : -14}>
-              <text y={-12} className="t-name" fill="#BFE6FF">{d.short}</text>
-              <text y={11} className="t-door" fill={DOOR_COLOR[fav]}>{p?.door ?? '—'}</text>
+            <Stack key={`r1-${d.deg}`} deg={d.deg} r={R.ring1}>
+              <text y={-9} className="t-door" fill={DOOR_COLOR[fav]}>{p?.door ?? '—'}</text>
+              <text y={16} className="t-stems" fill={TEXT}>
+                <tspan className="t-heaven">{heaven}</tspan>
+                {earth && <tspan className="t-slash" fill="#8FB8D0" dx="1.2">/</tspan>}
+                {earth && <tspan className="t-earth" fill="#86C9FF" dx="1.2">{earth}</tspan>}
+              </text>
             </Stack>
           );
         })}
 
-        {/* 九星＋八神（含天禽寄坤） */}
+        {/* 九星（含天禽寄坤）與八神：星在上、神在下；窄螢幕隱藏八神，寬螢幕才顯示 */}
         {DIRECTIONS.map((d) => {
           const p = palaceById.get(d.palaceId);
           const stars = p?.stars ?? [];
+          const label = stars.length > 1 ? stars.join('·') : stars[0] ?? '—';
           return (
-            <Stack key={`r2-${d.deg}`} deg={d.deg} r={R.ring2} shift={d.deg % 90 === 0 ? 0 : 14}>
-              {stars.length > 1 ? (
-                <>
-                  <text y={-9} className="t-star" fill={TEXT}>{stars[0]}</text>
-                  <text y={9} className="t-star-sub" fill="#BFE6FF">{stars[1]}</text>
-                </>
-              ) : (
-                <>
-                  <text y={-9} className="t-star" fill={TEXT}>{stars[0] ?? '—'}</text>
-                  <text y={12} className="t-deity" fill="#A8D2EE">{p?.deity ?? ''}</text>
-                </>
-              )}
+            <Stack key={`r2-${d.deg}`} deg={d.deg} r={R.ring2}>
+              <text y={-7} className="t-star" fill={TEXT}>{label}</text>
+              {p?.deity && <text y={16} className="t-deity" fill="#A8D2EE">{p.deity}</text>}
             </Stack>
           );
         })}
 
-        {/* 天盤干（白）／地盤干（藍） */}
-        {DIRECTIONS.map((d) => {
-          const p = palaceById.get(d.palaceId);
-          return (
-            <Stack key={`r3-${d.deg}`} deg={d.deg} r={R.ring3} shift={d.deg % 90 === 0 ? 0 : -14}>
-              <text y={-10} className="t-heaven" fill={TEXT}>{p?.heavenStems.join('') || '—'}</text>
-              <text y={11} className="t-earth" fill="#86C9FF">{p?.earthStems.join('') ?? ''}</text>
-            </Stack>
-          );
-        })}
       </g>
 
       {/* 太極中宮（置中、不隨羅盤轉動） */}
       <g role="button" tabIndex={0} aria-label="中宮太極" className="taiji" onClick={() => onSelect(5)} onKeyDown={(e) => { if (e.key === 'Enter') onSelect(5); }}>
-        <circle cx={C} cy={C} r={R.ring3In - 1} fill="url(#core-glow)" />
-        <circle cx={C} cy={C} r={R.taiji + 8} fill="none" stroke={LINE} strokeWidth="1.6" opacity=".95" />
-        <circle cx={C} cy={C} r={R.taiji + 4} fill="none" stroke={LINE} strokeWidth=".7" opacity=".6" />
+        <circle cx={C} cy={C} r={R.ring3In - 2} fill="url(#core-glow)" />
+        <circle cx={C} cy={C} r={R.taiji + 9} fill="none" stroke="#7FC8FF" strokeWidth="2.6" opacity=".18" />
+        <circle cx={C} cy={C} r={R.taiji + 9} fill="none" stroke={LINE} strokeWidth="0.9" opacity=".85" />
         <g className={reducedMotion ? '' : 'taiji-spin'}>
-          <circle cx={C} cy={C} r={R.taiji} fill="#041a3d" />
-          <path d={`M ${C} ${C - R.taiji} A ${R.taiji} ${R.taiji} 0 0 1 ${C} ${C + R.taiji} A ${R.taiji / 2} ${R.taiji / 2} 0 0 1 ${C} ${C} A ${R.taiji / 2} ${R.taiji / 2} 0 0 0 ${C} ${C - R.taiji} Z`} fill="#F7FCFF" />
-          <circle cx={C} cy={C - R.taiji / 2} r="11" fill="#041a3d" />
-          <circle cx={C} cy={C + R.taiji / 2} r="11" fill="#F7FCFF" />
-          <circle cx={C} cy={C - R.taiji / 2} r="11" fill="none" stroke="#9FD9F5" strokeWidth="1.3" />
-          <circle cx={C} cy={C + R.taiji / 2} r="11" fill="none" stroke="#0a3a70" strokeWidth="1.3" />
+          <circle cx={C} cy={C} r={R.taiji} fill="#041a3d" fillOpacity=".86" />
+          <path d={`M ${C} ${C - R.taiji} A ${R.taiji} ${R.taiji} 0 0 1 ${C} ${C + R.taiji} A ${R.taiji / 2} ${R.taiji / 2} 0 0 1 ${C} ${C} A ${R.taiji / 2} ${R.taiji / 2} 0 0 0 ${C} ${C - R.taiji} Z`} fill="#F7FCFF" fillOpacity=".94" />
+          <circle cx={C} cy={C - R.taiji / 2} r="10.5" fill="#041a3d" fillOpacity=".9" />
+          <circle cx={C} cy={C + R.taiji / 2} r="10.5" fill="#F7FCFF" fillOpacity=".94" />
+          <circle cx={C} cy={C - R.taiji / 2} r="10.5" fill="none" stroke="#9FD9F5" strokeWidth="1" opacity=".8" />
+          <circle cx={C} cy={C + R.taiji / 2} r="10.5" fill="none" stroke="#0a3a70" strokeWidth="1" opacity=".8" />
         </g>
       </g>
 
-      {/* 鏡頭朝向指標（固定在上方） */}
+      {/* 鏡頭朝向指標（固定在上方）；底部再加一道細白，避免與後方實景混在一起 */}
       <g pointerEvents="none">
-        <path d={`M ${C} -8 L ${C - 9} 12 L ${C + 9} 12 Z`} fill="#36EBC0" />
-        {hasHeading && headingQuality !== 'valid' && <text x={C} y={-14} textAnchor="middle" className="t-warn" fill="#FFE29A">方位待校正</text>}
+        <path d={`M ${C} -6 L ${C - 8} 13 L ${C + 8} 13 Z`} fill="#36EBC0" />
+        <path d={`M ${C} -6 L ${C - 8} 13 L ${C + 8} 13 Z`} fill="none" stroke="#041323" strokeWidth="1.2" opacity=".55" />
+        {hasHeading && headingQuality !== 'valid' && <text x={C} y={-16} textAnchor="middle" className="t-warn" fill="#FFE29A">方位待校正</text>}
       </g>
     </svg>
   );

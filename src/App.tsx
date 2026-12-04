@@ -323,7 +323,7 @@ export default function App() {
               />
             </div>
             <div className="stage-chip heading-readout" aria-live="polite">
-              <span>朝向</span><b>{degree === null ? '—' : `${degree.toFixed(0)}°`}</b>
+              <span>朝向</span><b>{degree === null ? '—' : `${Math.round(degree) % 360}°`}</b>
               <small>{facingDirDef ? facingDirDef.name : degree === null ? '無感測' : '交界'}</small>
             </div>
             <div className="stage-actions">
@@ -338,7 +338,7 @@ export default function App() {
             <div className="focus-head">
               <div className="focus-title">
                 {focusDef
-                  ? <>{selected ? '已選' : '正對'} <b>{focusDef.short}</b><em>{focusDef.deg === null ? '中宮' : `${focusDef.deg}° ${focusDef.name}`}</em></>
+                  ? <>{selected ? '已選' : '正對'} <b>{focusDef.short}</b><em>{focusDef.deg === null ? '中宮' : `${focusDef.deg}°`}</em></>
                   : <span className="muted">對準想了解的方位，或點盤上宮位</span>}
               </div>
               <select className="event-select" value={event} onChange={(e) => patchSettings({ eventKind: e.target.value })} aria-label="事件類別">
