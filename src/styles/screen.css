@@ -42,9 +42,14 @@
 /* ---- 羅盤主畫面：盤面優先 ---- */
 .compass-screen { position: absolute; z-index: 4; inset: 0; padding: calc(var(--sat) + 112px) 10px calc(var(--tabh) + var(--sab) + 8px); display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .compass-screen > * { pointer-events: auto; }
+/* 盤面微微朝他傾斜，像一塊浮在實景上的玻璃地板。
+   22° + perspective 2200px：水平只多出約 6px（用 scale .962 抵掉），
+   北方文字高度只從 19px 掉到 17px，仍然清楚。
+   傾斜後視覺高度約為寬度的 .9 倍，所以容器高度可以多吃 1/.9 的空間，
+   讓盤面實際變大，而不是在方形框裡留下一大片空白。 */
 .dial-stage { position: relative; flex: 1 1 auto; min-height: 0; container-type: size; display: grid; place-items: center; pointer-events: none; }
 .dial-stage > * { pointer-events: auto; }
-.compass-wrap { width: min(100cqw, 100cqh, 620px); aspect-ratio: 1; position: relative; border-radius: 50%; box-shadow: 0 0 22px rgba(110,200,255,.26); transform: perspective(1100px) rotateX(3deg); --rot: 0deg; }
+.compass-wrap { width: min(100cqw, calc(100cqh * 1.02), 700px); aspect-ratio: 1; position: relative; border-radius: 50%; box-shadow: 0 0 22px rgba(110, 200, 255, .22); transform: perspective(2200px) rotateX(22deg) scale(.962); transform-style: preserve-3d; --rot: 0deg; }
 .dial { width: 100%; height: 100%; display: block; overflow: visible; }
 .dial-rot { transform: rotate(calc(var(--rot, 0deg) * -1)); transform-origin: 250px 250px; }
 .upright { transform: rotate(var(--rot, 0deg)); }
@@ -74,11 +79,30 @@
 .dial .t-stems { font-size: 14px; }
 .dial .t-slash { font-size: 11.5px; }
 .dial .t-warn { font-size: 12px; stroke-width: 2.4px; }
+/* 掃描光束：繞盤心旋轉；純裝飾，方位語意一律以刻度為準 */
+.dial-sweep { transform-origin: 250px 250px; animation: sweep 14s linear infinite; }
+@keyframes sweep { to { transform: rotate(360deg); } }
+.dial.still .dial-sweep { animation: none; opacity: .5; }
+
+/* 光塵：淡入淡出並微微上浮 */
+.dial-motes circle { animation: mote-float 9s ease-in-out infinite; }
+@keyframes mote-float {
+  0%, 100% { transform: translateY(0); opacity: .18; }
+  50% { transform: translateY(-6px); opacity: .5; }
+}
+.dial.still .dial-motes circle { animation: none; opacity: .28; }
+
+/* 光柱：極輕的呼吸，不影響可讀性 */
+.dial-beams { animation: beam-breathe 7s ease-in-out infinite; }
+@keyframes beam-breathe { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+.dial.still .dial-beams { animation: none; }
+
 .taiji { cursor: pointer; }
 .taiji-spin { transform-origin: 250px 250px; animation: spin 80s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .dial.still .taiji-spin { animation: none; }
-.compass-wrap::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -3%; height: 8%; background: radial-gradient(ellipse at center, rgba(110,200,255,.34), transparent 70%); filter: blur(6px); pointer-events: none; }
+/* 傾角下平面裝飾會跟著透視變形，這裡只留一點極淡的霧光，不做明顯的投影 */
+.compass-wrap::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -6%; height: 10%; background: radial-gradient(ellipse at center, rgba(110,200,255,.22), transparent 72%); filter: blur(10px); pointer-events: none; opacity: .7; }
 
 .stage-chip { position: absolute; top: 2px; left: 0; display: flex; align-items: baseline; gap: 6px; padding: 6px 12px; border-radius: 999px; background: rgba(4,19,35,.72); border: 1px solid var(--glass-border); font-size: 12px; color: #B4D2E8; backdrop-filter: blur(8px); }
 .stage-chip b { font-size: 18px; color: var(--good); font-variant-numeric: tabular-nums; }
@@ -198,8 +222,11 @@
   .brand-bar { height: calc(38px + var(--sat)); }
   .top-info { top: calc(38px + var(--sat)); }
 }
+/* 橫式手機：高度很淺，盤面改以高度為主要限制，並把傾角縮小才不會壓到上下緣 */
 @media (orientation: landscape) and (max-height: 560px) {
-  .compass-screen { padding-top: calc(var(--sat) + 98px); padding-bottom: calc(46px + var(--sab) + 6px); }
+  .compass-screen { padding-top: calc(var(--sat) + 92px); padding-bottom: calc(44px + var(--sab) + 4px); }
+  .compass-wrap { width: min(100cqw, calc(100cqh * 0.92), 480px); transform: perspective(2200px) rotateX(12deg) scale(.99); }
+  .compass-wrap::after { display: none; }
   .tabbar { height: calc(46px + var(--sab)); }
   .tab { flex-direction: row; gap: 6px; }
   .round-btn { width: 48px; height: 48px; }

@@ -57,6 +57,21 @@ const STARFIELD = Array.from({ length: 90 }, (_, i) => {
   return { x, y, r: i % 11 === 0 ? 1.7 : i % 4 === 0 ? 1.1 : 0.7, o: 0.25 + (i % 6) * 0.1 };
 });
 
+/**
+ * 光塵（純裝飾）。固定種子、固定座標，不用 Math.random，所以每次 render 完全一致，
+ * 也方便測試比對。數量刻意少（26 顆），符合規格「粒子初始上限 30」。
+ */
+const MOTES = Array.from({ length: 26 }, (_, i) => {
+  const h = (n: number): number => {
+    const x = Math.sin(i * 127.1 + n * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const a = h(1) * 360;
+  const rr = 40 + h(2) * 190;
+  const [x, y] = pos(a, rr);
+  return { x, y, r: 1.6 + h(3) * 2.2, o: 0.18 + h(4) * 0.3, d: 6 + h(5) * 9, delay: -h(6) * 9 };
+});
+
 interface StackProps { deg: number; r: number; shift?: number; children: React.ReactNode }
 
 /**
@@ -126,6 +141,35 @@ export const QimenDial = memo(function QimenDial({
           <feGaussianBlur stdDeviation="2.4" result="b" />
           <feMerge><feMergeNode in="b" /><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
+
+        {/* 掃描光束：頭亮尾淡的扇形，繞盤心旋轉（只是裝飾，不代表方位） */}
+        <linearGradient id="sweep-fan" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#9BE6FF" stopOpacity=".07" />
+          <stop offset="50%" stopColor="#9BE6FF" stopOpacity=".03" />
+          <stop offset="100%" stopColor="#9BE6FF" stopOpacity="0" />
+        </linearGradient>
+        {/* 掃描前緣：一道極細的亮線 */}
+        <linearGradient id="sweep-edge" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#EAF9FF" stopOpacity="0" />
+          <stop offset="40%" stopColor="#EAF9FF" stopOpacity=".3" />
+          <stop offset="100%" stopColor="#EAF9FF" stopOpacity="0" />
+        </linearGradient>
+        {/* 光柱：從盤心往外的柔和光束，底部淡、中段最亮、尾端收掉 */}
+        <linearGradient id="beam-fill" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#5FC8FF" stopOpacity="0" />
+          <stop offset="35%" stopColor="#8FE0FF" stopOpacity=".16" />
+          <stop offset="100%" stopColor="#8FE0FF" stopOpacity=".04" />
+        </linearGradient>
+        <linearGradient id="beam-core" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0%" stopColor="#F0FBFF" stopOpacity="0" />
+          <stop offset="55%" stopColor="#F0FBFF" stopOpacity=".5" />
+          <stop offset="100%" stopColor="#F0FBFF" stopOpacity=".12" />
+        </linearGradient>
+        <radialGradient id="mote" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#EAF9FF" stopOpacity=".9" />
+          <stop offset="45%" stopColor="#7FDBFF" stopOpacity=".35" />
+          <stop offset="100%" stopColor="#7FDBFF" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
       {/* 盤面後方的深藍柔光：只暗化盤面所在區域，讓霓虹浮起來，盤外實景仍清楚 */}
@@ -133,6 +177,36 @@ export const QimenDial = memo(function QimenDial({
       {/* 藍色玻璃底（半透，實景仍可見）與星點 */}
       <circle cx={C} cy={C} r={R.rim} fill="url(#dial-bg)" />
       {STARFIELD.map((s, i) => <circle key={i} cx={s.x} cy={s.y} r={s.r} fill="#EAF7FF" opacity={s.o * 0.75} />)}
+
+      {/* 八道光柱：自盤心往外擴散，吉方亮、其餘淡。畫在文字之前，不遮字。
+          長度收在盤緣以內，避免在盤外留下方形亮塊。 */}
+      <g className="dial-beams" pointerEvents="none">
+        {DIRECTIONS.map((d) => {
+          const fav = favors.get(d.palaceId) ?? 'unknown';
+          const strong = fav === 'favorable';
+          const tone = strong ? '#7CF6D4' : fav === 'caution' ? '#FF9FB0' : fav === 'mixed' ? '#FFD9A0' : '#8FE0FF';
+          const [x1, y1] = pos(d.deg, R.ring3In - 4);
+          const [x2, y2] = pos(d.deg, R.dirIn - 6);
+          return (
+            <g key={`beam-${d.deg}`} opacity={strong ? 1 : 0.55}>
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={tone} strokeWidth={strong ? 24 : 16} strokeOpacity=".09" strokeLinecap="round" />
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={tone} strokeWidth={strong ? 8 : 5} strokeOpacity=".14" strokeLinecap="round" />
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#F4FCFF" strokeWidth={strong ? 1.5 : 1} strokeOpacity={strong ? 0.62 : 0.32} strokeLinecap="round" />
+            </g>
+          );
+        })}
+      </g>
+
+      {/* 掃描光束：繞盤心旋轉的細扇形；純裝飾，方位語意一律以刻度為準 */}
+      <g className="dial-sweep" pointerEvents="none" aria-hidden="true">
+        <path d={`M ${C} ${C} L ${C} ${C - R.rim - 16} A ${R.rim + 16} ${R.rim + 16} 0 0 1 ${C + (R.rim + 16) * Math.sin((16 * Math.PI) / 180)} ${C - (R.rim + 16) * Math.cos((16 * Math.PI) / 180)} Z`} fill="url(#sweep-fan)" />
+        <line x1={C} y1={C - R.ring3In} x2={C} y2={C - R.rim - 16} stroke="url(#sweep-edge)" strokeWidth="1" />
+      </g>
+
+      {/* 光塵：極輕的浮塵，數量固定、不隨機 */}
+      <g className="dial-motes" pointerEvents="none" aria-hidden="true">
+        {MOTES.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={m.r} fill="url(#mote)" opacity={m.o} />)}
+      </g>
 
       {/* 同心環：寬而淡的底光 + 細白芯，兩層疊出「細線但會發光」；外框的底光再淡一階 */}
       <g fill="none" stroke="#7FC8FF" filter="url(#glow)" opacity=".2">

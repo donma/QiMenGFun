@@ -16,6 +16,8 @@
     "test:layout": "node scripts/layout-check.mjs",
     "test:sensor": "node scripts/sensor-check.mjs",
     "test:camera": "node scripts/camera-check.mjs",
+    "test:fx": "node scripts/fx-check.mjs",
+    "test:hit": "node scripts/hit-check.mjs",
     "test:sw": "node scripts/sw-update-check.mjs"
   },
   "dependencies": {
