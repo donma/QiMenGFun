@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { Chart } from '../domain/qimen/types';
 import type { TimeState } from '../time/TimeController';
 import { civilParts, formatOffset } from '../domain/calendar/timezone';
 import { YUAN_NAME } from '../domain/qimen/tables';
 import { HOUR_PROFILE_VERSION } from '../domain/qimen/hourEngine';
 import { KE_PROFILE_VERSION } from '../domain/qimen/keEngine';
+import { useNestedHistoryLayer } from '../app/HistoryLayersContext';
 
 export interface TopInfoBarProps {
   chart: Chart | null;
@@ -20,6 +21,8 @@ function fmtTime(ms: number, tz: string): string {
 
 export function TopInfoBar({ chart, time, longitude, gpsStatus }: TopInfoBarProps) {
   const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  useNestedHistoryLayer('top-info', open, close);
   const c = civilParts(time.instantMs, time.timezone);
   const correction = time.basis === 'apparent-solar' && longitude !== null
     ? `均時差＋經度修正（詳見展開）` : formatOffset(c.offsetMinutes);

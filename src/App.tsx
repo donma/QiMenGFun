@@ -19,6 +19,7 @@ import { TimePanel } from './app/TimePanel';
 import { RecordsPanel } from './app/RecordsPanel';
 import { ToolsPanel } from './app/ToolsPanel';
 import { TONE_CLASS, TONE_LABEL } from './styles/tone';
+import { HistoryLayersProvider, useSetBaseLayers, type HistoryLayer } from './app/HistoryLayersContext';
 import {
   loadLS, saveLS, listRecords, listPhotos, putPhoto, putRecord, deleteRecord, deletePhoto,
   estimateStorage, uuid,
@@ -36,6 +37,10 @@ const TABS: Array<{ id: Tab; label: string; icon: string }> = [
 ];
 
 export default function App() {
+  return <HistoryLayersProvider><AppInner /></HistoryLayersProvider>;
+}
+
+function AppInner() {
   const [ls, setLs] = useState<LSData>(() => loadLS());
   const settings = ls.settings;
   const [tab, setTab] = useState<Tab>('compass');
@@ -197,6 +202,22 @@ export default function App() {
   const event = (EVENT_PROFILES.find((p) => p.id === settings.eventKind) ? settings.eventKind : 'general') as EventKind;
   const eventLabel = EVENT_PROFILES.find((e) => e.id === event)?.label ?? event;
   const analysis = useMemo(() => (chart ? analyzeChart(chart, event) : null), [chart, event]);
+
+  // ---- 返回鍵：彈層與非預設分頁都對應一筆 history ----
+  // 由底到頂的順序很重要：使用者按返回時會先關掉最上面那一層。
+  const closeDetail = useCallback(() => setDetail(null), []);
+  const closeLegend = useCallback(() => setShowLegend(false), []);
+  const closeCalibration = useCallback(() => setShowCalibration(false), []);
+  const closePalace = useCallback(() => setDetailOpen(false), []);
+  const closeTab = useCallback(() => setTab('compass'), []);
+  const backBase: HistoryLayer[] = [
+    { id: 'tab', open: tab !== 'compass', close: closeTab },
+    { id: 'palace', open: detailOpen, close: closePalace },
+    { id: 'legend', open: showLegend, close: closeLegend },
+    { id: 'calibration', open: showCalibration, close: closeCalibration },
+    { id: 'record', open: detail !== null, close: closeDetail },
+  ];
+  useSetBaseLayers(backBase);
 
   const degree = heading.state.displayHeading;
   // 盤面旋轉只更新一個 CSS 變數，不重繪約 200 個 SVG 節點
@@ -412,7 +433,7 @@ export default function App() {
 
       <nav className="tabbar" aria-label="主分頁">
         {TABS.map((t) => (
-          <button key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => { setTab(t.id); setDetailOpen(false); }} aria-current={tab === t.id ? 'page' : undefined}>
+          <button key={t.id} className={`tab ${tab === t.id ? 'on' : ''}`} onClick={() => { setTab(t.id); setDetailOpen(false); setDetail(null); setShowLegend(false); }} aria-current={tab === t.id ? 'page' : undefined}>
             <span className="tab-icon">{t.icon}</span><span>{t.label}</span>
           </button>
         ))}

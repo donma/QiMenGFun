@@ -18,6 +18,8 @@
     "test:camera": "node scripts/camera-check.mjs",
     "test:fx": "node scripts/fx-check.mjs",
     "test:hit": "node scripts/hit-check.mjs",
+    "test:back": "node scripts/back-check.mjs",
+    "test:back-exit": "node scripts/back-exit-check.mjs",
     "test:sw": "node scripts/sw-update-check.mjs"
   },
   "dependencies": {

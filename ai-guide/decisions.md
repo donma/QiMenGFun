@@ -93,3 +93,30 @@ pm run test:hit：3D transform 會改變 hit-testing，於 8 方位 × 2 半徑�
 - 橫式手機盤面只有 230px（390px 高扣掉上下 UI 後的合理值）。
 - 傾角讓盤面視覺高度壓縮約 10%，北方文字由 19px 變 17px。
 - 未做：真正的第一人稱地板（Canvas 重寫）。若日後要做，需接受文字變小、正立測試放寬、相機取樣點與拍照路徑重寫。
+
+## 2026-12-06 手機返回鍵：彈層與分頁都對應 history
+
+**問題**：使用者回報「從 A 頁面進到主系統 B，點紀錄彈出 C，按手機返回卻回到 A」。實測確認：`tab`、`detailOpen`、`showLegend`、`showCalibration`、`detail` 全是純 `useState`，對瀏覽器完全不可見，按上一頁時瀏覽器只照自己的歷史前進，直接離開網站。
+
+**做法**：`src/app/HistoryLayersContext.tsx` 維護一個層堆疊，history 記錄數主動對齊「開著的層數」。
+
+| 層（由底到頂） | 來源 |
+|---|---|
+| tab（非羅盤分頁） | App |
+| palace（宮位詳情） | App |
+| legend（顏色說明） | App |
+| calibration（校正） | App |
+| record（紀錄詳情） | App |
+| top-info（上方資訊列展開） | TopInfoBar |
+| ai-copy（AI 複製面板） | AnalysisPanel |
+| person-edit（人物編輯） | ToolsPanel |
+
+- 開啟 → `pushState({__qmLayers:n})`；使用者按返回 → `popstate` → 關掉最上層。
+- App 內主動關閉（點背景、按 X、選項目）→ `history.back()` 收掉該筆，維持歷史乾淨。
+- 進來時想 `replaceState` 會蓋掉前一筆、反而跳到更前面的頁面，所以不用；用 hash 會讓網址變醜、也在 PWA start_url 留殘留，所以也不用。
+
+**行為驗證**（`npm run test:back` / `test:back-exit`，真實瀏覽器 + 真實 history，13 個情境）：
+顏色說明 → 返回留在羅盤；校正 → 留在羅盤；宮位詳情 → 留在羅盤；切到紀錄 → 返回回羅盤；紀錄詳情 → 返回留在紀錄；再返回 → 回羅盤；上方資訊列 → 收起；工具的人物編輯 → 關閉且留在工具。
+另外驗證：層都關完後按返回「才」離開 App；連續開關 8 次 history 長度穩定在 3（不累積垃圾記錄）。
+
+**同時修的兩個小問題**：切分頁時原本只關宮位詳情，現在一併關掉紀錄詳情與顏色說明，避免留下看不見但仍開著的層；朝向顯示 `360°` 修正為 `0°`（`Math.round` 需 `% 360`）。

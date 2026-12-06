@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { NinePalaceGrid } from '../components/NinePalaceGrid';
+import { useNestedHistoryLayer } from './HistoryLayersContext';
 import { EVENT_PROFILES, type EventKind, type AnalysisResult } from '../domain/analysis/eventProfiles';
 import { analyzeYearLife } from '../domain/analysis/yearLife';
 import { UNSUPPORTED_RULES } from '../domain/analysis/rules';
@@ -22,6 +23,8 @@ export interface AnalysisPanelProps {
 export function AnalysisPanel({ chart, analysis, event, onEvent, person, selected, onSelect, onToast }: AnalysisPanelProps) {
   const [aiOpen, setAiOpen] = useState(false);
   const [includePrivate, setIncludePrivate] = useState(false);
+  const closeAi = useCallback(() => setAiOpen(false), []);
+  useNestedHistoryLayer('ai-copy', aiOpen, closeAi);
   const yearLife = person ? analyzeYearLife({
     date: person.birthDate, time: person.birthTime, timezone: person.birthTimezone ?? 'Asia/Taipei',
   }, chart) : null;

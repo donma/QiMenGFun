@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { AppSettings, Person } from '../storage/storage';
 import { uuid } from '../storage/storage';
 import { PROFILES } from '../domain/qimen/profileRegistry';
+import { useNestedHistoryLayer } from './HistoryLayersContext';
 
 export interface ToolsPanelProps {
   settings: AppSettings;
@@ -25,6 +26,8 @@ const emptyPerson = (): Person => ({
 
 export function ToolsPanel({ settings, persons, storage, onSettings, onAddPerson, onUpdatePerson, onDeletePerson, onSelectPerson, onCalibrate, onRequestSensor, onToast }: ToolsPanelProps) {
   const [editing, setEditing] = useState<Person | null>(null);
+  const closeEditing = useCallback(() => setEditing(null), []);
+  useNestedHistoryLayer('person-edit', editing !== null, closeEditing);
   const current = persons.find((p) => p.id === settings.currentPersonId);
 
   const save = () => {
